@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight, ArrowLeft, Rocket, Armchair, Footprints,
@@ -94,87 +94,48 @@ const WHEEL_H = ITEM_H * VISIBLE
 
 function WheelPicker({ values, value, onChange, suffix = '', renderItem }) {
   const containerRef = useRef(null)
-  const isDragging = useRef(false)
-  const startY = useRef(0)
-  const startScroll = useRef(0)
-  const velocity = useRef(0)
-  const lastY = useRef(0)
-  const lastTime = useRef(0)
-  const animFrame = useRef(null)
   const didInit = useRef(false)
+  const rafRef = useRef(null)
+  const lockExternal = useRef(false)
+  const lockTimer = useRef(null)
 
-  const idx = values.indexOf(value)
+  const idx = Math.max(0, values.indexOf(value))
+  const padCount = Math.floor(VISIBLE / 2)
 
+  // İlk mount: konumu ayarla (layout öncesi, flicker yok)
+  useLayoutEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    el.scrollTop = idx * ITEM_H
+    didInit.current = true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Dışarıdan value değişirse (tıklama vb.) yumuşak kaydır — scroll'dan gelen
+  // değişimde pozisyon zaten doğru olduğu için bu tetiklenmez (döngü olmaz)
   useEffect(() => {
     const el = containerRef.current
-    if (!el) return
+    if (!el || !didInit.current) return
     const target = idx * ITEM_H
-    if (!didInit.current) {
-      el.scrollTop = target
-      didInit.current = true
-    } else {
-      el.scrollTo({ top: target, behavior: 'smooth' })
-    }
+    if (Math.abs(el.scrollTop - target) < 2) return
+    lockExternal.current = true
+    el.scrollTo({ top: target, behavior: 'smooth' })
+    if (lockTimer.current) clearTimeout(lockTimer.current)
+    lockTimer.current = setTimeout(() => { lockExternal.current = false }, 450)
   }, [idx])
 
-  const snapTo = useCallback(() => {
+  // Native scroll: her frame'de ortadaki değeri oku
+  const handleScroll = () => {
     const el = containerRef.current
     if (!el) return
-    const raw = Math.round(el.scrollTop / ITEM_H)
-    const clamped = Math.max(0, Math.min(values.length - 1, raw))
-    el.scrollTo({ top: clamped * ITEM_H, behavior: 'smooth' })
-    onChange(values[clamped])
-  }, [values, onChange])
-
-  const handleScroll = useCallback(() => {
-    const el = containerRef.current
-    if (!el || isDragging.current) return
-    if (animFrame.current) cancelAnimationFrame(animFrame.current)
-    animFrame.current = requestAnimationFrame(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame(() => {
+      if (lockExternal.current) return
       const raw = Math.round(el.scrollTop / ITEM_H)
       const clamped = Math.max(0, Math.min(values.length - 1, raw))
-      if (values[clamped] !== value) {
-        onChange(values[clamped])
-      }
+      if (values[clamped] !== value) onChange(values[clamped])
     })
-  }, [values, value, onChange])
-
-  const onPointerDown = (e) => {
-    isDragging.current = true
-    startY.current = e.clientY
-    startScroll.current = containerRef.current.scrollTop
-    lastY.current = e.clientY
-    lastTime.current = Date.now()
-    velocity.current = 0
-    containerRef.current.style.scrollSnapType = 'none'
-    e.currentTarget.setPointerCapture(e.pointerId)
   }
-
-  const onPointerMove = (e) => {
-    if (!isDragging.current) return
-    const dy = startY.current - e.clientY
-    containerRef.current.scrollTop = startScroll.current + dy
-    const now = Date.now()
-    const dt = now - lastTime.current
-    if (dt > 0) velocity.current = (lastY.current - e.clientY) / dt
-    lastY.current = e.clientY
-    lastTime.current = now
-  }
-
-  const onPointerUp = () => {
-    if (!isDragging.current) return
-    isDragging.current = false
-    containerRef.current.style.scrollSnapType = 'y mandatory'
-    if (Math.abs(velocity.current) > 0.5) {
-      const momentum = velocity.current * 120
-      containerRef.current.scrollBy({ top: momentum, behavior: 'smooth' })
-      setTimeout(snapTo, 300)
-    } else {
-      snapTo()
-    }
-  }
-
-  const padCount = Math.floor(VISIBLE / 2)
 
   return (
     <div style={{ position: 'relative', height: WHEEL_H, overflow: 'hidden' }}>
@@ -199,17 +160,12 @@ function WheelPicker({ values, value, onChange, suffix = '', renderItem }) {
 
       <div
         ref={containerRef}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
         onScroll={handleScroll}
         style={{
-          height: WHEEL_H, overflowY: 'auto',
+          height: WHEEL_H, overflowY: 'scroll',
           scrollSnapType: 'y mandatory',
           WebkitOverflowScrolling: 'touch',
-          touchAction: 'pan-y',
-          cursor: 'grab',
+          overscrollBehavior: 'contain',
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
         }}
@@ -219,14 +175,14 @@ function WheelPicker({ values, value, onChange, suffix = '', renderItem }) {
         {values.map((v, i) => {
           const isActive = v === value
           const dist = Math.abs(i - idx)
-          const opacity = dist === 0 ? 1 : dist === 1 ? 0.5 : 0.25
+          const opacity = dist === 0 ? 1 : dist === 1 ? 0.55 : dist === 2 ? 0.28 : 0.15
           const scale = dist === 0 ? 1 : dist === 1 ? 0.88 : 0.78
           return (
             <div key={v} style={{
               height: ITEM_H, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              scrollSnapAlign: 'start',
+              scrollSnapAlign: 'start', scrollSnapStop: 'always',
               opacity, transform: `scale(${scale})`,
-              transition: 'opacity .2s, transform .2s var(--ease-spring)',
+              transition: 'opacity .18s var(--ease-out), transform .18s var(--ease-out)',
             }}
               onClick={() => onChange(v)}
             >
@@ -235,7 +191,7 @@ function WheelPicker({ values, value, onChange, suffix = '', renderItem }) {
                   fontSize: isActive ? 22 : 18,
                   fontWeight: isActive ? 600 : 400,
                   color: isActive ? 'var(--ink)' : 'var(--ink3)',
-                  transition: 'font-size .2s, color .2s',
+                  transition: 'font-size .18s, color .18s',
                 }}>
                   {v}{suffix && ` ${suffix}`}
                 </span>
@@ -437,6 +393,15 @@ function StepAge({ form, set, onNext }) {
 
 /* ========== STEP: ACTIVITY ========== */
 
+// Aktivite seviyelerine göre renk paleti (düşük → yüksek enerji)
+const ACT_COLORS = {
+  sedentary: { gradient: 'linear-gradient(135deg, #748FBE, #8E9EAB)', accent: '#748FBE' },
+  light:     { gradient: 'linear-gradient(135deg, #4facfe, #00f2fe)', accent: '#4facfe' },
+  moderate:  { gradient: 'linear-gradient(135deg, #43e97b, #38f9d7)', accent: '#22b46e' },
+  active:    { gradient: 'linear-gradient(135deg, #fa8c42, #fbb034)', accent: '#f5821f' },
+  athlete:   { gradient: 'linear-gradient(135deg, #f5576c, #f093fb)', accent: '#f5576c' },
+}
+
 function StepActivity({ form, set, onNext }) {
   return (
     <div className="fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '20px 20px 24px' }}>
@@ -449,27 +414,37 @@ function StepActivity({ form, set, onNext }) {
         </p>
       </div>
 
-      <div className="stagger" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
+      <div className="stagger" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, justifyContent: 'center' }}>
         {Object.entries(ACTIVITY).map(([key, a]) => {
           const Icon = ACT_ICONS[key]
           const active = form.activity === key
+          const c = ACT_COLORS[key]
           return (
             <button key={key}
               className={`choice ${active ? 'is-active' : ''}`}
               onClick={() => set('activity', key)}
               style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                display: 'flex', alignItems: 'center', gap: 14,
                 padding: '14px 16px', borderRadius: 'var(--r-lg)',
-                background: active ? 'var(--accent-soft)' : 'var(--surface)',
-                border: active ? '2px solid var(--accent)' : '1.5px solid var(--border)',
+                background: active ? `${c.accent}14` : 'var(--surface)',
+                border: active ? `2px solid ${c.accent}` : '1.5px solid var(--border)',
+                boxShadow: active ? `0 6px 18px ${c.accent}33` : 'none',
                 textAlign: 'left',
               }}
             >
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: active ? 'var(--accent)' : 'var(--ink)' }}>{a.label}</div>
+              <div style={{
+                width: 46, height: 46, borderRadius: 14, flexShrink: 0,
+                background: c.gradient,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxShadow: `0 4px 12px ${c.accent}44`,
+              }}>
+                <Icon size={22} color="#fff" />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: active ? c.accent : 'var(--ink)' }}>{a.label}</div>
                 <div style={{ fontSize: 12, color: 'var(--ink3)', marginTop: 2 }}>{a.desc}</div>
               </div>
-              <Icon size={20} color={active ? 'var(--accent)' : 'var(--ink3)'} />
+              {active && <CircleCheck size={22} color={c.accent} />}
             </button>
           )
         })}

@@ -8,6 +8,7 @@ import Analyze from './screens/Analyze'
 import Workout from './screens/Workout'
 import Coach from './screens/Coach'
 import Profile from './screens/Profile'
+import Settings from './screens/Settings'
 
 // Profil yoksa onboarding'e yönlendiren koruyucu
 function RequireProfile({ children }) {
@@ -31,6 +32,7 @@ function Shell() {
         <Route path="/workout" element={<RequireProfile><Workout /></RequireProfile>} />
         <Route path="/coach" element={<RequireProfile><Coach /></RequireProfile>} />
         <Route path="/profile" element={<RequireProfile><Profile /></RequireProfile>} />
+        <Route path="/settings" element={<RequireProfile><Settings /></RequireProfile>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {showNav && <BottomNav />}

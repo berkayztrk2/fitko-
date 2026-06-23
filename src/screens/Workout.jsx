@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Info, X, Check, Lightbulb, Dumbbell, Timer, Pause, Play,
   ChevronRight, Trophy, TrendingUp, Calendar, SlidersHorizontal,
@@ -1249,77 +1249,47 @@ const WHEEL_HEIGHT = WHEEL_ITEM_H * WHEEL_VISIBLE
 
 function WheelColumn({ label, suffix, values, value, onChange, accent = '#4facfe' }) {
   const containerRef = useRef(null)
-  const isDragging = useRef(false)
-  const startY = useRef(0)
-  const startScroll = useRef(0)
-  const lastY = useRef(0)
-  const lastTime = useRef(0)
-  const velocity = useRef(0)
   const didInit = useRef(false)
+  const rafRef = useRef(null)
+  const lockExternal = useRef(false)
+  const lockTimer = useRef(null)
 
   const idx = Math.max(0, values.indexOf(value))
+  const pad = Math.floor(WHEEL_VISIBLE / 2)
 
+  // İlk mount: konum (layout öncesi)
+  useLayoutEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    el.scrollTop = idx * WHEEL_ITEM_H
+    didInit.current = true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Dışarıdan value değişirse yumuşak kaydır (döngü yok — pozisyon zaten doğruysa atlar)
   useEffect(() => {
     const el = containerRef.current
-    if (!el) return
+    if (!el || !didInit.current) return
     const target = idx * WHEEL_ITEM_H
-    if (!didInit.current) {
-      el.scrollTop = target
-      didInit.current = true
-    } else {
-      el.scrollTo({ top: target, behavior: 'smooth' })
-    }
+    if (Math.abs(el.scrollTop - target) < 2) return
+    lockExternal.current = true
+    el.scrollTo({ top: target, behavior: 'smooth' })
+    if (lockTimer.current) clearTimeout(lockTimer.current)
+    lockTimer.current = setTimeout(() => { lockExternal.current = false }, 450)
   }, [idx])
 
-  const snap = () => {
-    const el = containerRef.current
-    if (!el) return
-    const raw = Math.round(el.scrollTop / WHEEL_ITEM_H)
-    const clamped = Math.max(0, Math.min(values.length - 1, raw))
-    el.scrollTo({ top: clamped * WHEEL_ITEM_H, behavior: 'smooth' })
-    onChange(values[clamped])
-  }
-
+  // Native scroll + CSS snap: ortadaki değeri oku
   const handleScroll = () => {
-    if (isDragging.current) return
     const el = containerRef.current
     if (!el) return
-    const raw = Math.round(el.scrollTop / WHEEL_ITEM_H)
-    const clamped = Math.max(0, Math.min(values.length - 1, raw))
-    if (values[clamped] !== value) onChange(values[clamped])
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame(() => {
+      if (lockExternal.current) return
+      const raw = Math.round(el.scrollTop / WHEEL_ITEM_H)
+      const clamped = Math.max(0, Math.min(values.length - 1, raw))
+      if (values[clamped] !== value) onChange(values[clamped])
+    })
   }
-
-  const onPointerDown = (e) => {
-    isDragging.current = true
-    startY.current = e.clientY
-    startScroll.current = containerRef.current.scrollTop
-    lastY.current = e.clientY
-    lastTime.current = Date.now()
-    velocity.current = 0
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-  const onPointerMove = (e) => {
-    if (!isDragging.current) return
-    const dy = startY.current - e.clientY
-    containerRef.current.scrollTop = startScroll.current + dy
-    const now = Date.now()
-    const dt = now - lastTime.current
-    if (dt > 0) velocity.current = (lastY.current - e.clientY) / dt
-    lastY.current = e.clientY
-    lastTime.current = now
-  }
-  const onPointerUp = () => {
-    if (!isDragging.current) return
-    isDragging.current = false
-    if (Math.abs(velocity.current) > 0.5) {
-      containerRef.current.scrollBy({ top: velocity.current * 150, behavior: 'smooth' })
-      setTimeout(snap, 280)
-    } else {
-      snap()
-    }
-  }
-
-  const pad = Math.floor(WHEEL_VISIBLE / 2)
 
   return (
     <div style={{ flex: 1, position: 'relative', height: WHEEL_HEIGHT, overflow: 'hidden' }}>
@@ -1337,16 +1307,12 @@ function WheelColumn({ label, suffix, values, value, onChange, accent = '#4facfe
 
       <div
         ref={containerRef}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
         onScroll={handleScroll}
         style={{
-          height: WHEEL_HEIGHT, overflowY: 'auto',
+          height: WHEEL_HEIGHT, overflowY: 'scroll',
           scrollSnapType: 'y mandatory',
           WebkitOverflowScrolling: 'touch',
-          touchAction: 'pan-y',
+          overscrollBehavior: 'contain',
           scrollbarWidth: 'none', msOverflowStyle: 'none',
         }}
       >
@@ -1354,26 +1320,26 @@ function WheelColumn({ label, suffix, values, value, onChange, accent = '#4facfe
         {values.map((v, i) => {
           const isActive = v === value
           const dist = Math.abs(i - idx)
-          const opacity = dist === 0 ? 1 : dist === 1 ? 0.5 : 0.25
+          const opacity = dist === 0 ? 1 : dist === 1 ? 0.55 : dist === 2 ? 0.28 : 0.15
           const scale = dist === 0 ? 1 : dist === 1 ? 0.88 : 0.78
           return (
             <div key={v} onClick={() => onChange(v)} style={{
               height: WHEEL_ITEM_H, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              gap: 6, scrollSnapAlign: 'start',
+              gap: 6, scrollSnapAlign: 'start', scrollSnapStop: 'always',
               opacity, transform: `scale(${scale})`,
-              transition: 'opacity .2s, transform .2s var(--ease-spring)',
+              transition: 'opacity .18s var(--ease-out), transform .18s var(--ease-out)',
               cursor: 'pointer',
             }}>
               <span style={{
                 fontSize: isActive ? 32 : 22, fontWeight: 300,
                 color: isActive ? 'var(--ink)' : 'var(--ink3)',
-                transition: 'font-size .2s, color .2s',
+                transition: 'font-size .18s, color .18s',
                 fontVariantNumeric: 'tabular-nums',
               }}>{v}</span>
               {suffix && (
                 <span style={{
                   fontSize: isActive ? 13 : 11, fontWeight: 600,
-                  color: isActive ? 'var(--ink3)' : 'var(--ink3)',
+                  color: 'var(--ink3)',
                   letterSpacing: '.5px',
                   marginTop: isActive ? 8 : 5,
                 }}>{suffix}</span>

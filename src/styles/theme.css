@@ -243,18 +243,18 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 12px 30px rgba(74,124,89,.35);
 }
 
-/* Subtle ripple on click */
-.btn::after {
+/* Subtle ripple on click — sadece accent/primary butonlarda, çok hafif */
+.btn-accent::after {
   content: '';
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%),
-    rgba(255,255,255,.25) 0%, transparent 45%);
+    rgba(255,255,255,.18) 0%, transparent 55%);
   opacity: 0;
-  transition: opacity .5s ease-out;
+  transition: opacity .45s ease-out;
   pointer-events: none;
 }
-.btn:active::after { opacity: 1; transition: opacity 0s; }
+.btn-accent:active::after { opacity: 1; transition: opacity .12s ease-out; }
 
 /* ---------- Cards ---------- */
 
@@ -283,13 +283,14 @@ input:focus, textarea:focus, select:focus {
 }
 .choice:active { transform: scale(.97); }
 .choice.is-active {
-  box-shadow: 0 0 0 0 rgba(74,124,89,.3);
   animation: choicePop .35s var(--ease-spring);
 }
+/* Sadece ölçek pop — renk/gölge geçişini .choice transition'ı yönetir,
+   böylece inline boxShadow ile çakışıp titreme olmaz */
 @keyframes choicePop {
   0%   { transform: scale(1); }
-  45%  { transform: scale(1.035); box-shadow: 0 0 0 6px rgba(74,124,89,.12); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(74,124,89,0); }
+  45%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
 }
 
 /* ---------- Headers / Glass ---------- */
