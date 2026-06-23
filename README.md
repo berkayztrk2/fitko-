@@ -60,3 +60,4 @@ src/
 └── styles/
     └── theme.css        # CSS değişkenleri (açık/koyu)
 ```
+# fitko-
