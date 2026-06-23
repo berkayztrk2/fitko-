@@ -1,0 +1,391 @@
+:root {
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 100px;
+
+  --accent: #4A7C59;
+  --accent-strong: #3B6D11;
+  --accent-soft: #E8F0EB;
+
+  --blue: #2E7DC4;
+  --blue-soft: #E6EEF8;
+  --amber: #BA7517;
+  --amber-soft: #F5EDD9;
+  --red: #D94040;
+  --red-soft: #FCEAEA;
+
+  /* Motion */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --dur-fast: .18s;
+  --dur-med: .32s;
+  --dur-slow: .55s;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.04), 0 1px 1px rgba(0,0,0,.03);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.04);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,.10), 0 4px 12px rgba(0,0,0,.06);
+  --shadow-accent: 0 8px 22px rgba(74,124,89,.25);
+
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+}
+
+[data-theme="light"] {
+  --bg: #F7F5F2;
+  --bg2: #EFECE8;
+  --surface: #FFFFFF;
+  --surface2: #F2EFEB;
+  --border: #E5E2DD;
+  --ink: #1A1A1A;
+  --ink2: #6B6560;
+  --ink3: #A8A39D;
+  --nav-on-bg: #E8F0EB;
+  --nav-on: #3B6D11;
+  --ring-track: #EFECE8;
+  --inp-bg: #FFFFFF;
+  --inp-border: #D8D4CF;
+  --invert: #1A1A1A;
+  --invert-fg: #FFFFFF;
+  --skin: #EDD4AA;
+  --skin-stroke: #C8A060;
+  --glass: rgba(247,245,242,.72);
+  --shadow-color: 0,0,0;
+}
+
+[data-theme="dark"] {
+  --bg: #0F0F0F;
+  --bg2: #1A1A1A;
+  --surface: #1E1E1E;
+  --surface2: #262626;
+  --border: #2E2E2E;
+  --ink: #F0EDE8;
+  --ink2: #9E9990;
+  --ink3: #5E5A55;
+  --nav-on-bg: #1A2B1E;
+  --nav-on: #7DAF8A;
+  --ring-track: #2A2A2A;
+  --inp-bg: #242424;
+  --inp-border: #3A3A3A;
+  --invert: #F0EDE8;
+  --invert-fg: #0F0F0F;
+  --skin: #C9A878;
+  --skin-stroke: #8A6F45;
+  --accent-soft: #1A2B1E;
+  --blue-soft: #0A1A2E;
+  --amber-soft: #2A1F0A;
+  --red-soft: #2A0F0F;
+  --glass: rgba(15,15,15,.72);
+  --shadow-color: 0,0,0;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-md: 0 4px 14px rgba(0,0,0,.4), 0 2px 4px rgba(0,0,0,.3);
+  --shadow-lg: 0 14px 36px rgba(0,0,0,.5), 0 4px 12px rgba(0,0,0,.35);
+  --shadow-accent: 0 10px 28px rgba(125,175,138,.18);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body { transition: background .35s var(--ease-out), color .35s var(--ease-out); }
+
+#root {
+  max-width: 420px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--bg);
+  transition: background .35s var(--ease-out);
+  position: relative;
+  overflow-x: hidden;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+input, textarea, select { font-family: inherit; }
+input::placeholder, textarea::placeholder { color: var(--ink3); }
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  transition: border-color .15s, box-shadow .15s;
+}
+
+::-webkit-scrollbar { width: 0; height: 0; }
+
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); }
+
+/* ---------- Animations ---------- */
+
+.fade-in {
+  animation: fadeIn .35s var(--ease-out) both;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.scale-in {
+  animation: scaleIn .4s var(--ease-spring) both;
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.slide-up {
+  animation: slideUp .45s var(--ease-out) both;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.slide-in-right {
+  animation: slideInRight .4s var(--ease-out) both;
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Stagger helpers */
+.stagger > * { animation: fadeIn .45s var(--ease-out) both; }
+.stagger > *:nth-child(1) { animation-delay: .04s; }
+.stagger > *:nth-child(2) { animation-delay: .10s; }
+.stagger > *:nth-child(3) { animation-delay: .16s; }
+.stagger > *:nth-child(4) { animation-delay: .22s; }
+.stagger > *:nth-child(5) { animation-delay: .28s; }
+.stagger > *:nth-child(6) { animation-delay: .34s; }
+.stagger > *:nth-child(7) { animation-delay: .40s; }
+.stagger > *:nth-child(8) { animation-delay: .46s; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .4; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg,
+    var(--surface2) 0%,
+    color-mix(in srgb, var(--surface2) 60%, var(--ink3)) 50%,
+    var(--surface2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes ringFill {
+  from { stroke-dashoffset: var(--ring-circ); }
+}
+
+@keyframes barFill {
+  from { width: 0 !important; }
+}
+.bar-fill > * { animation: barFill .9s var(--ease-out) both; animation-delay: .15s; }
+
+@keyframes barGrow {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform .15s var(--ease-spring),
+              box-shadow .25s var(--ease-out),
+              background .25s var(--ease-out),
+              opacity .15s;
+  will-change: transform;
+}
+.btn:active:not(:disabled) {
+  transform: scale(.96);
+  transition: transform .08s ease-out;
+}
+.btn:hover:not(:disabled) { box-shadow: var(--shadow-md); }
+.btn:disabled { cursor: not-allowed; }
+
+.btn-accent { box-shadow: var(--shadow-accent); }
+.btn-accent:hover:not(:disabled) {
+  box-shadow: 0 12px 30px rgba(74,124,89,.35);
+}
+
+/* Subtle ripple on click */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255,255,255,.25) 0%, transparent 45%);
+  opacity: 0;
+  transition: opacity .5s ease-out;
+  pointer-events: none;
+}
+.btn:active::after { opacity: 1; transition: opacity 0s; }
+
+/* ---------- Cards ---------- */
+
+.card-hover {
+  transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), border-color .2s;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+/* ---------- Selectable choice card ---------- */
+
+.choice {
+  position: relative;
+  transition: transform .2s var(--ease-spring),
+              background .25s var(--ease-out),
+              border-color .25s var(--ease-out),
+              box-shadow .25s var(--ease-out);
+  will-change: transform;
+}
+.choice:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+.choice:active { transform: scale(.97); }
+.choice.is-active {
+  box-shadow: 0 0 0 0 rgba(74,124,89,.3);
+  animation: choicePop .35s var(--ease-spring);
+}
+@keyframes choicePop {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.035); box-shadow: 0 0 0 6px rgba(74,124,89,.12); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(74,124,89,0); }
+}
+
+/* ---------- Headers / Glass ---------- */
+
+.glass {
+  background: var(--glass) !important;
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+}
+
+/* ---------- Bottom nav ---------- */
+
+.bn-item {
+  position: relative;
+  transition: background .2s var(--ease-out);
+}
+.bn-item .bn-icon {
+  transition: transform .35s var(--ease-spring), color .2s;
+}
+.bn-item.is-active .bn-icon {
+  animation: navPop .45s var(--ease-spring);
+}
+@keyframes navPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.18) translateY(-2px); }
+  100% { transform: scale(1); }
+}
+.bn-item .bn-dot {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--nav-on);
+  transform: translateX(-50%) scale(0);
+  transition: transform .25s var(--ease-spring);
+}
+.bn-item.is-active .bn-dot { transform: translateX(-50%) scale(1); }
+
+/* ---------- Progress bar (onboarding steps) ---------- */
+
+.progress-seg {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+  position: relative;
+}
+.progress-seg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .55s var(--ease-out);
+}
+.progress-seg.is-done::after { transform: scaleX(1); }
+.progress-seg.is-current::after {
+  transform: scaleX(1);
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 50%, white));
+  animation: progressGlow 1.6s ease-in-out infinite;
+}
+@keyframes progressGlow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .75; }
+}
+
+/* ---------- Inputs (additional sweep effect) ---------- */
+
+.field-wrap { position: relative; }
+.field-wrap::after {
+  content: '';
+  position: absolute;
+  left: 14px; right: 14px; bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s var(--ease-out);
+}
+.field-wrap:focus-within::after { transform: scaleX(1); }
+
+/* ---------- Tick / count flash ---------- */
+
+@keyframes tickFlash {
+  0%   { transform: translateY(6px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.tick { display: inline-block; animation: tickFlash .35s var(--ease-out); }
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001s !important;
+    transition-duration: .05s !important;
+  }
+}
